@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TALHA SCRIPTS - PANEL</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #0d1b2a;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: #1b263b;
+            border: 2px solid #ff6b00;
+            box-shadow: 0 0 20px rgba(255, 107, 0, 0.3);
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 450px;
+            width: 100%;
+            text-align: center;
+        }
+        .container h1 {
+            color: #ff6b00;
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+        .container p {
+            color: #e0e1dd;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>TALHA SCRIPTS</h1>
+        <p>System Activated & Ready</p>
+    </div>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // =========================
+        // CONFIG & FIREBASE URL
+        // =========================
+        const FIREBASE_URL = "https://talha-trader-admin-panel-lock-default-rtdb.firebaseio.com/users.json";
+        const STORAGE_KEY = "quotex_talha_uid";
+
+        // 1. UNIQUE ID GENERATOR (20-digit unique ID saved in local storage)
+        function getOrCreateUID() {
+            let savedID = localStorage.getItem(STORAGE_KEY);
+            if (!savedID) {
+                savedID = Array.from({length: 20}, () => Math.floor(Math.random() * 10)).join('');
+                localStorage.setItem(STORAGE_KEY, savedID);
+            }
+            return savedID;
+        }
+        const myUID = getOrCreateUID();
+
+        // 2. LOCK SCREEN UI (Orange & Blue Theme)
+        function showLockScreen(id) {
+            document.querySelectorAll("#talhaLockOverlay, #dialog-backdrop").forEach(d => d.remove());
+            document.body.insertAdjacentHTML("beforeend", `
+            <div id="talhaLockOverlay">
+                <style>
+                    #talhaLockOverlay { 
+                        position: fixed; 
+                        top:0; 
+                        left:0; 
+                        width:100vw; 
+                        height:100vh; 
+                        background: rgba(10, 25, 47, 0.95); 
+                        z-index: 999999; 
+                        display: flex; 
+                        align-items: center; 
+                        justify-content: center; 
+                        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+                    }
+                    .glass { 
+                        width: 90%;
+                        max-width: 400px; 
+                        padding: 30px; 
+                        background: #1b263b; 
+                        border-radius: 16px; 
+                        text-align: center; 
+                        color: white; 
+                        border: 2px solid #ff6b00; 
+                        box-shadow: 0px 8px 32px 0 rgba(255, 107, 0, 0.25);
+                    }
+                    .lock-title {
+                        color: #ff6b00;
+                        font-size: 1.8rem;
+                        font-weight: 800;
+                        margin-bottom: 5px;
+                        text-transform: uppercase;
+                        letter-spacing: 1px;
+                    }
+                    .status-tag {
+                        background: #ff6b00;
+                        color: #ffffff;
+                        display: inline-block;
+                        padding: 4px 15px;
+                        border-radius: 20px;
+                        font-size: 0.85rem;
+                        font-weight: 700;
+                        margin-bottom: 15px;
+                    }
+                    .telegram-btn { 
+                        display: block; 
+                        margin-top: 20px; 
+                        padding: 14px 20px; 
+                        background: linear-gradient(135deg, #0075ff 0%, #0052cc 100%); 
+                        color: white; 
+                        text-decoration: none; 
+                        border-radius: 10px; 
+                        font-weight: 700; 
+                        font-size: 1rem;
+                        box-shadow: 0 4px 15px rgba(0, 117, 255, 0.4);
+                        transition: all 0.3s ease;
+                    }
+                    .telegram-btn:hover {
+                        transform: translateY(-2px);
+                        box-shadow: 0 6px 20px rgba(0, 117, 255, 0.6);
+                    }
+                    .value { 
+                        font-family: monospace; 
+                        font-size: 1.1rem; 
+                        background: #0d1b2a; 
+                        color: #00d4ff;
+                        padding: 12px; 
+                        margin: 15px 0; 
+                        border-radius: 8px; 
+                        border: 1px solid #0075ff;
+                        word-break: break-all;
+                    }
+                    .sub-text {
+                        color: #e0e1dd;
+                        font-size: 0.9rem;
+                        line-height: 1.4;
+                    }
+                </style>
+                <div class="glass">
+                    <div style="display: flex; justify-content: center; width: 100%;">
+                        <img src="https://talha-scripts-official.vercel.app/TS.png" width="85" style="margin-bottom:15px; display: block; filter: drop-shadow(0 0 8px rgba(255,107,0,0.5));">
+                    </div>
+                    <div class="lock-title">TALHA SCRIPTS</div>
+                    <div class="status-tag">LOCKED</div>
+                    <p class="sub-text">Your Device Unique ID:</p>
+                    <div class="value">${id}</div>
+                    <p class="sub-text">Send this ID on Telegram to activate your access.</p>
+                    <a href="https://t.me/Talha_Scripts" target="_blank" class="telegram-btn">
+                        Contact @Talha_Scripts
+                    </a>
+                </div>
+            </div>`);
+        }
+
+        // 3. MAIN SCRIPT
+        function startScript() {
+            function saveDataOrEdit(newData) {
+                var list = getSavedData() || [];
+                var existingIndex = list.findIndex(item => item.id === newData.id);
+
+                if (existingIndex !== -1) {
+                    list[existingIndex] = { ...list[existingIndex], ...newData };
+                } else {
+                    list.unshift(newData); 
+                    if(list.length > 5) list.pop(); 
+                }
+
+                localStorage.setItem('talha_storage_list', JSON.stringify(list));
+                localStorage.setItem('talha_balance', newData.bal);
+            }
+
+            function getSavedData() {
+                return JSON.parse(localStorage.getItem('talha_storage_list'));
+            }
+
+            let headerAttached = false;
+            setInterval(() => {
+                const header = document.querySelector("header") || document.querySelector(".header__container");
+                if(header && !headerAttached) {
+                    headerAttached = true;
+                    
+                    header.addEventListener("dblclick", function() {
+                        if (location.pathname.includes("withdrawal")) openGlassDialog();
+                    });
+
+                    let lastTap = 0;
+                    header.addEventListener("touchstart", function(e) {
+                        let currentTime = new Date().getTime();
+                        let tapLength = currentTime - lastTap;
+                        if (tapLength < 500 && tapLength > 0) {
+                            if (location.pathname.includes("withdrawal")) {
+                                openGlassDialog();
+                                e.preventDefault();
+                            }
+                        }
+                        lastTap = currentTime;
+                    });
+                }
+            }, 1000);
+
+            function applyLogic(dataList) {
+                if (!dataList || dataList.length === 0) return;
+
+                document.querySelectorAll("div.---react-features-Banner-styles-module__banner--lcyZD").forEach(el => el.remove());
+
+                var balance_str = document.querySelector(".usermenu__info-text > div:nth-child(3)");
+                var icon = document.querySelector(".js-balance-visible-usermenu use");
+                
+                var savedBal = localStorage.getItem('talha_balance') || dataList[0].bal;
+                var formattedBal = parseFloat(savedBal).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                var balance_cur = "$"; 
+                if (balance_str && balance_str.textContent.trim().charAt(0) !== "$") {
+                    balance_cur = balance_str.textContent.trim().charAt(0);
+                }
+
+                if (balance_str) {
+                    balance_str.childNodes.forEach(node => {
+                        if (node.nodeType === 3) node.textContent = balance_cur + formattedBal;
+                    });
+                }
+
+                document.querySelectorAll("dd:nth-child(2), dd:nth-child(4), .balance__value").forEach(el => {
+                    el.innerText = formattedBal + " " + balance_cur;
+                });
+
+                if (icon) {
+                    var balNum = parseFloat(savedBal);
+                    var limit_pro = 5000;
+                    var limit_vip = 10000;
+                    let level = balNum >= limit_vip ? "vip" : balNum >= limit_pro ? "pro" : "standard";
+                    icon.setAttribute("xlink:href", `/profile/images/spritemap.svg#icon-profile-level-${level}`);
+                }
+
+                var money__box = document.querySelector(".withdrawal-table.flex-table");
+                if (money__box) {
+                    var allRowsHtml = "";
+                    dataList.forEach(data => {
+                        var isWithdrawal = data.req__type === "w";
+                        var isDeposit = data.req__type === "d";
+                        var isSuccess = data.req__status === "s";
+                        var isPending = data.req__status === "p";
+                        var isCancel = data.req__status === "c";
+
+                        var rawAmountNum = parseFloat(data.amount) || 0;
+                        var fAmount = isDeposit 
+                            ? rawAmountNum.toLocaleString("en", { useGrouping: true, minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                            : rawAmountNum.toFixed(2);
+
+                        var currency__w = (data.method === "net") ? "৳" : "$";
+                        var method__w = (data.method === "b") ? "Binance Pay" : (data.method === "u") ? "USDT" : "Net Banking";
+                        
+                        var sign = isWithdrawal ? "-" : "+";
+                        var amountColorClass = isWithdrawal ? "text-danger" : "text-success";
+                        
+                        var statusIcon = isSuccess ? "check-tiny" : isPending ? "pending" : "close-tiny";
+                        var statusColorClass = isSuccess ? "col--icon-success" : isPending ? "col--icon-muted withdrawal-table__status" : "col--icon-danger";
+                        
+                        var statusText = "";
+                        if (isSuccess) {
+                            statusText = "Successed";
+                        } else if (isPending) {
+                            statusText = "Waiting confirmation";
+                        } else if (isCancel) {
+                            statusText = isWithdrawal ? "Canceled" : "Failed";
+                        } else {
+                            statusText = "Failed";
+                        }
+
+                        allRowsHtml += `
+                        <div class="row ">
+                            <div class="col col--collapse">
+                                <div class="col">${data.id}</div>
+                                <div class="col col--spaced col--mute-md">
+                                    <span>${data.dateVal}</span>
+                                    <span class="text-muted hide-md-down">${data.timeVal}</span>
+                                </div>
+                            </div>
+                            <div class="col ${statusColorClass}">
+                                <div class="withdrawal-table__block ">
+                                    <div class="icon"><svg class="icon-check-tiny"><use xlink:href="/profile/images/spritemap.svg#icon-${statusIcon}"></use></svg></div>
+                                    <span style="white-space: nowrap;">${statusText}</span>
+                                </div>
+                                ${(isWithdrawal && isPending) ? `<div class="withdrawal-table__container">The withdrawal is currently being processed on the side of the financial operator. Please wait - the funds should be received within 48 hours.</div><a class="transactions-table__button" href="javascript:void(0)">Cancel</a>` : ""}
+                            </div>
+                            <div class="col col--collapse col--swap col--right">
+                                <div class="col col--spaced"><span>${method__w}</span></div>
+                                <div class="col col--right ${amountColorClass}"><b>${sign}${fAmount} ${currency__w}</b></div>
+                            </div>
+                        </div>`;
+                    });
+                    money__box.innerHTML = allRowsHtml;
+                }
+
+                if (dataList[0].req__type === "w" && dataList[0].req__status === "p") {
+                    var form_section = document.querySelector(".profile__deposit.page__sections > div > div:nth-child(1) > div:nth-child(1)");
+                    if (form_section && form_section.children.length > 1) {
+                        var form__el = form_section.children[1];
+                        if (!form__el.classList.contains("fake-alert-added")) {
+                            var new__el = document.createElement("div");
+                            new__el.classList = "content-section grow-2of3 fake-alert-added";
+                            new__el.innerHTML = `
+                            <div class="content-section__head">Withdrawal:</div>
+                            <div class="alert alert--danger">
+                                <div class="alert__icon icon"><svg class="icon-alert"><use xlink:href="https://market-qx.trade/profile/images/spritemap.svg#icon-alert"></use></svg></div>
+                                <div class="alert__message"><p>Please kindly wait until your current withdrawal is completed. After that you can make another withdrawal request.</p></div>
+                            </div>`;
+                            form_section.replaceChild(new__el, form__el);
+                        }
+                    }
+                }
+            }
+
+            function openGlassDialog() {
+                document.querySelectorAll("#dialog-backdrop").forEach(dia => dia.remove());
+                var date = new Date().toLocaleDateString('en-GB').replaceAll("/", ".");
+                var time = new Date().toLocaleTimeString('en-GB').split(" ")[0];
+                var lastBal = localStorage.getItem('talha_balance') || "5680.23";
+
+                const backdrop = document.createElement("div");
+                backdrop.id = "dialog-backdrop";
+                backdrop.innerHTML = `
+                <style>
+                    .logo-pulse { animation: logoPulseAnim 1.5s infinite ease-in-out; }
+                    @keyframes logoPulseAnim { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+                    #dialog-backdrop { position: fixed; inset: 0; background: rgba(10, 25, 47, 0.85); backdrop-filter: blur(6px); z-index: 9999; display: flex; align-items: center; justify-content: center; font-family: sans-serif; }
+                    #dialog-backdrop > div { position: relative; width: 90%; max-width: 390px; background: #1b263b; border: 2px solid #ff6b00; border-radius: 12px; padding: 2.2rem 1.2rem; text-align: center; color: #ffffff; box-shadow: 0 0 25px rgba(255, 107, 0, 0.3); }
+                    .input-group { position: relative; width: 100%; margin: 0 auto 10px auto; text-align: left; }
+                    .input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #0075ff; background: #0d1b2a; color: #fff; font-weight: 600; font-size: 14px; outline: none; box-sizing: border-box; }
+                    .input_label { display: block; font-size: 10px; color: #ff6b00; font-weight: 800; margin-bottom: 4px; letter-spacing: 0.5px; }
+                    #runBtn { width: 100%; margin-top: 10px; padding: 14px; background: linear-gradient(135deg, #ff6b00 0%, #ff8c00 100%); color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 16px; cursor: pointer; box-shadow: 0 4px 12px rgba(255, 107, 0, 0.4); }
+                    .btn-row { display: flex; gap: 10px; margin-top: 10px; }
+                    .secondary-btn { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; color: #fff; }
+                    #clearBtn { background: #e63946; }
+                    #closeBtn { background: #415a77; }
+                </style>
+                <div>
+                    <div style="font-size:1.8rem;font-weight:900;color:#ff6b00;">TALHA SCRIPTS</div>
+                    <div style="font-size:0.9rem;color:#00d4ff;margin:0 0 15px 0;font-weight:700;">(PAYMENT MODE)</div>
+                    <div style="margin-bottom:15px;display:flex;justify-content:center;">
+                        <img src="https://talha-scripts-official.vercel.app/TS.png" style="width:90px;height:90px;" class="logo-pulse">
+                    </div>
+                    <div class="input-group">
+                        <span class="input_label">LIVE BALANCE</span>
+                        <input class="input" id="balance" type="text" value="${lastBal}">
+                    </div>
+                    <div class="input-group">
+                        <span class="input_label">AMOUNT</span>
+                        <input class="input" id="pay" type="text" value="1500">
+                    </div>
+                    <div class="input-group">
+                        <span class="input_label">WITHDRAWAL/DEPOSIT</span>
+                        <input class="input" id="wd" type="text" value="w" maxlength="1">
+                    </div>
+                    <div class="input-group">
+                        <span class="input_label">PENDING/SUCCESS/CANCEL</span>
+                        <input class="input" id="spc" type="text" value="p" maxlength="1">
+                    </div>
+                    <div class="input-group">
+                        <span class="input_label">BINANCE/USDT</span>
+                        <input class="input" id="bu" type="text" value="b" maxlength="1">
+                    </div>
+                    <div class="input-group">
+                        <span class="input_label">TXID (Enter existing ID to edit status)</span>
+                        <input class="input" id="tx" type="text" value="6746834347">
+                    </div>
+                    <div class="input-group">
+                        <span class="input_label">DATE</span>
+                        <input class="input" id="date" type="text" value="${date}">
+                    </div>
+                    <div class="input-group">
+                        <span class="input_label">TIME</span>
+                        <input class="input" id="time" type="text" value="${time}">
+                    </div>
+                    <button id="runBtn">RUN SCRIPTS</button>
+                    <div class="btn-row">
+                        <button id="clearBtn" class="secondary-btn">RESET ALL</button>
+                        <button id="closeBtn" class="secondary-btn">CLOSE X</button>
+                    </div>
+                </div>`;
+
+                document.body.appendChild(backdrop);
+
+                backdrop.querySelector("#runBtn").addEventListener("click", () => {
+                    var data = {
+                        req__type: backdrop.querySelector("#wd").value.trim().toLowerCase(),
+                        req__status: backdrop.querySelector("#spc").value.trim().toLowerCase(),
+                        method: backdrop.querySelector("#bu").value.trim().toLowerCase(),
+                        amount: backdrop.querySelector("#pay").value.trim(),
+                        bal: backdrop.querySelector("#balance").value.trim(),
+                        id: backdrop.querySelector("#tx").value.trim(),
+                        dateVal: backdrop.querySelector("#date").value.trim(),
+                        timeVal: backdrop.querySelector("#time").value.trim()
+                    };
+                    saveDataOrEdit(data);
+                    location.reload();
+                });
+
+                backdrop.querySelector("#clearBtn").addEventListener("click", () => {
+                    localStorage.removeItem('talha_storage_list');
+                    localStorage.removeItem('talha_balance');
+                    location.reload();
+                });
+
+                backdrop.querySelector("#closeBtn").addEventListener("click", () => {
+                    backdrop.remove();
+                });
+            }
+
+            setInterval(() => {
+                var dataList = getSavedData();
+                if (dataList && location.pathname.includes("withdrawal")) {
+                    applyLogic(dataList);
+                }
+            }, 1000);
+        }
+
+        // 4. FIREBASE VERIFICATION CHECK
+        function verifyUserWithFirebase() {
+            fetch(FIREBASE_URL)
+                .then(res => res.json())
+                .then(data => {
+                    if (!data) {
+                        showLockScreen(myUID);
+                        return;
+                    }
+                    
+                    // Checks if UID is directly a key, or present anywhere inside database records
+                    const isAuthorized = data[myUID] || 
+                                         Object.values(data).some(user => user === myUID || (user && user.uid === myUID)) ||
+                                         JSON.stringify(data).includes(myUID);
+
+                    if (isAuthorized) {
+                        startScript();
+                    } else {
+                        showLockScreen(myUID);
+                    }
+                })
+                .catch(err => {
+                    console.error("Firebase connection error:", err);
+                    showLockScreen(myUID);
+                });
+        }
+
+        verifyUserWithFirebase();
+    })();
+    </script>
+
+</body>
+</html>
